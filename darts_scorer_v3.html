@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101216">
+<title>Darts Scorer</title>
+<style>
+:root{color-scheme:dark;--bg:#101216;--panel:#1a1e25;--panel2:#242a33;--line:#343c48;--muted:#9ba6b5;--text:#f4f6f8;--accent:#57d6a0;--accent2:#f0b85a;--danger:#f07878}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);padding:12px 14px;font-weight:650;touch-action:manipulation}button:active{transform:scale(.98)}button:disabled{opacity:.35;cursor:not-allowed}
+.app{max-width:1100px;margin:auto;padding:16px 16px 36px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px}.brand{font-size:22px;font-weight:850;letter-spacing:.12em}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:13px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}.panel h2{font-size:16px;margin:0 0 12px}.row{display:flex;gap:9px;align-items:center}.row.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}input{width:100%;min-width:0;background:#11151b;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px}
+.primary{background:var(--accent);border-color:var(--accent);color:#102018}.ghost{background:transparent}.danger{color:var(--danger)}.small{padding:8px 10px;font-size:13px}.players{display:grid;gap:8px}.player-edit{display:flex;gap:8px}.player-edit input{flex:1}.hidden{display:none!important}
+.layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(300px,.95fr);gap:14px}.score-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.active-name{font-size:20px;font-weight:800}.turn-count{color:var(--muted);font-size:13px}.current-score{font-size:54px;line-height:1.05;font-weight:850;letter-spacing:-.04em;margin:12px 0 2px}.muted{color:var(--muted)}.darts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.dart-slot{border:1px dashed #4a5665;border-radius:12px;min-height:58px;display:grid;place-items:center;color:var(--muted);font-weight:750}.dart-slot.filled{border-style:solid;background:#202b2a;color:var(--accent)}.section-label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:750;margin:16px 0 8px}.numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.numbers button{padding:13px 4px;font-size:17px}.numbers button.selected{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent)}.multipliers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.multipliers button{padding:13px 6px}.specials{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.specials button{font-size:14px}.board-wrap{display:flex;justify-content:center;align-items:center;padding:8px}.board{width:min(100%,330px);height:auto;display:block}.board text{font-family:system-ui;font-weight:800;fill:#fff;font-size:14px;pointer-events:none}.board .num{fill:#fff}.board .ring{stroke:#0d1014;stroke-width:1.4}.board .hit{stroke:var(--accent);stroke-width:4}.board-note{text-align:center;color:var(--muted);font-size:12px}.score-list{display:grid;gap:8px}.score-player{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:11px 12px;background:#14181e;border:1px solid var(--line);border-radius:12px}.score-player.active{border-color:var(--accent)}.score-player strong{display:block}.score-player .total{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums}.history{display:grid;gap:7px}.visit{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:10px;background:#14181e;font-size:14px}.visit small{color:var(--muted)}.footer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hint{font-size:12px;color:var(--muted);margin-top:9px}.tabs{display:flex;gap:7px}.tabs button{flex:1}.tabs button.active{border-color:var(--accent);color:var(--accent)}
+@media(max-width:760px){.app{padding:12px 12px 28px}.layout{grid-template-columns:1fr}.current-score{font-size:48px}.top{margin-bottom:12px}.numbers{grid-template-columns:repeat(5,1fr)}.board{width:min(100%,290px)}}
+
+.current-visit{position:sticky;top:0;z-index:10;box-shadow:0 5px 15px #0005}
+.board{width:min(100%,400px);touch-action:manipulation}
+.board [data-number],.board [data-special]{cursor:pointer}
+.board .selected-wedge{stroke:#57d6a0;stroke-width:3}
+.board-note{margin-bottom:10px}
+@media(max-width:760px){
+.current-visit{padding:10px 12px}
+.current-visit .current-score{font-size:32px;display:inline-block;margin:4px 10px 0 0}
+.current-visit .muted{display:inline-block;font-size:12px}
+.current-visit .darts{margin:7px 0}
+.current-visit .dart-slot{min-height:34px;font-size:13px}
+.current-visit button{padding:8px 10px;font-size:14px}
+.current-visit .hint{display:none}
+}
+@media(min-width:1000px){
+.app{max-width:1500px}
+.layout{grid-template-columns:minmax(340px,1.25fr) minmax(250px,.8fr) minmax(260px,.9fr);align-items:start}
+.entry-column{display:contents}
+.entry-column>.current-visit{grid-column:2;grid-row:1;top:12px}
+.entry-column>section:not(.current-visit){grid-column:1;grid-row:1}
+.layout>div:last-child{grid-column:3;grid-row:1}
+}
+select{font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:9px;border-radius:8px}input[type=checkbox]{width:auto}.game-status{font-weight:700;color:var(--accent);margin:8px 0}.stats{font-size:12px;color:var(--muted)} </style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><div><div class="brand">DART<span>BOARD</span></div><div class="sub">A simple scorer · v0.3</div></div><button class="ghost small" id="newGameTop">New session</button></header>
+
+  <section class="panel" id="setup">
+    <h2>Game setup</h2>
+<label>Game mode <select id="mode"><option value="free">Free scoring</option><option value="301">301</option><option value="501">501</option><option value="clock">Around the Clock</option></select></label>
+<div id="x01Options" class="hidden" style="margin:10px 0"><label><input type="checkbox" id="doubleOut" checked> Double out</label> · <label>Legs to win <select id="legs"><option>1</option><option>2</option><option>3</option><option>5</option></select></label></div>
+<h2 style="margin-top:16px">Players</h2>
+    <div class="players" id="playerInputs"></div>
+    <div class="row wrap" style="margin-top:10px"><button class="ghost" id="addPlayer">＋ Add player</button><button class="primary grow" id="startGame">Start scoring</button></div>
+    <div class="hint">Add 1–8 players. Names can be changed before starting.</div>
+  </section>
+
+  <main id="game" class="hidden">
+    <div class="layout">
+      <div class="entry-column">
+        <section class="panel current-visit">
+          <div class="score-head"><div><div class="sub">UP NOW</div><div class="active-name" id="activeName">Player 1</div></div><div class="turn-count" id="turnCount">Visit 1</div></div>
+          <div id="gameStatus" class="game-status"></div><div class="current-score" id="visitTotal">0</div><div class="muted">Current visit · <span id="dartCount">0</span>/3 darts</div>
+          <div class="darts" id="dartSlots"><div class="dart-slot">Dart 1</div><div class="dart-slot">Dart 2</div><div class="dart-slot">Dart 3</div></div>
+          <div class="row wrap"><button class="primary grow" id="confirmVisit" disabled>Confirm visit</button><button id="undoDart" disabled>Undo dart</button></div>
+          <div class="hint">Confirm after up to three darts. A visit is recorded in the player's history.</div>
+        </section>
+        <section class="panel">
+          <div class="score-head"><h2 style="margin:0">Enter a dart</h2><div class="tabs"><button class="small active" id="numberTab">Numbers</button><button class="small" id="boardTab">Board view</button></div></div>
+          <div id="numberEntry">
+            <div class="section-label">Choose number</div><div class="numbers" id="numberGrid"></div>
+            <div class="section-label">Choose multiplier</div><div class="multipliers"><button data-mult="1">SINGLE</button><button data-mult="2">DOUBLE</button><button data-mult="3">TREBLE</button></div>
+            <div class="section-label">Special scores</div><div class="specials"><button data-special="25">OUTER BULL<br><small>25</small></button><button data-special="50">BULL<br><small>50</small></button><button data-special="0">MISS<br><small>0</small></button></div>
+            <div class="hint" id="selectionHint">Select a number, then a multiplier.</div>
+          </div>
+          <div id="boardEntry" class="hidden">
+            <div class="board-wrap"><svg id="dartboard" class="board" viewBox="0 0 360 360" role="group" aria-label="Interactive dartboard"></svg></div>
+            <div class="board-note" id="boardHint">Tap a wedge, then choose a multiplier. Tap the bull directly.</div><div class="multipliers"><button data-mult="1">SINGLE</button><button data-mult="2">DOUBLE</button><button data-mult="3">TREBLE</button></div><div class="specials" style="margin-top:8px"><button data-special="25">OUTER BULL</button><button data-special="50">BULL</button><button data-special="0">MISS</button></div>
+          </div>
+        </section>
+      </div>
+      <div>
+        <section class="panel"><h2>Scoreboard</h2><div class="score-list" id="scoreList"></div></section>
+        <section class="panel"><div class="score-head"><h2 style="margin:0">Visit history</h2><span class="sub">Latest first</span></div><div class="history" id="history"></div><div class="footer-actions"><button class="ghost small" id="undoVisit">Undo last visit</button><button class="ghost small danger" id="resetSession">Reset session</button></div></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let draftNames=["Player 1","Player 2"], players=[], current=0, selectedNumber=null, darts=[], visits=0;
+let mode="free", doubleOut=true, legsToWin=1, finished=false, snapshots=[], leg=1;
+const fmt=n=>String(n).padStart(2,"0");
+function renderSetup(){
+  $("playerInputs").innerHTML="";
+  draftNames.forEach((name,i)=>{const row=document.createElement("div");row.className="player-edit";row.innerHTML=`<input aria-label="Player ${i+1} name" maxlength="24" value="${escapeHtml(name)}" placeholder="Player ${i+1}"><button class="small ghost" aria-label="Remove player">✕</button>`;row.querySelector("input").addEventListener("input",e=>draftNames[i]=e.target.value);row.querySelector("button").disabled=draftNames.length<=1;row.querySelector("button").onclick=()=>{draftNames.splice(i,1);renderSetup()};$("playerInputs").append(row)});
+  $("addPlayer").disabled=draftNames.length>=8;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function initialScore(){return mode==="clock"?1:mode==="free"?0:Number(mode)}
+function start(){
+mode=$("mode").value;doubleOut=$("doubleOut").checked;legsToWin=Number($("legs").value);
+players=draftNames.map((n,i)=>({name:n.trim()||`Player ${i+1}`,score:initialScore(),history:[],legs:0}));
+current=0;darts=[];visits=0;selectedNumber=null;finished=false;snapshots=[];leg=1;
+$("setup").classList.add("hidden");$("game").classList.remove("hidden");render()}
+function evaluate(){
+let score=players[current].score, used=[], bust=false, win=false;
+for(const d of darts){
+used.push(d);
+if(mode==="free")score+=d.value;
+else if(mode==="clock"){if(/^[SDT]/.test(d.label)&&Number(d.label.slice(1))===score)score++;if(score===21)win=true;}
+else {score-=d.value;
+if(score<0||(doubleOut&&(score===1||(score===0&&!(/^D/.test(d.label)||d.label==="BULL"))))){bust=true;score=players[current].score;}
+else if(score===0)win=true;}
+if(bust||win)break;
+}
+return {score,used,bust,win};
+}
+function syncSelection(){
+document.querySelectorAll("[data-number]").forEach(b=>{
+const active=Number(b.dataset.number)===selectedNumber;
+b.classList.toggle("selected",active);
+if(b.namespaceURI==="http://www.w3.org/2000/svg")b.classList.toggle("selected-wedge",active);
+});
+const msg=selectedNumber===null?"Select a number, then a multiplier.":`${selectedNumber} selected · choose single, double or treble.`;
+$("selectionHint").textContent=msg;$("boardHint").textContent=msg;
+document.querySelectorAll("[data-mult]").forEach(b=>b.disabled=selectedNumber===null||darts.length>=3||finished||(players.length>0&&(evaluate().bust||evaluate().win)));
+document.querySelectorAll("[data-special]").forEach(b=>{if(b.tagName==="BUTTON")b.disabled=darts.length>=3||finished||(players.length>0&&(evaluate().bust||evaluate().win))});
+}
+function chooseNumber(n){selectedNumber=n;syncSelection()}
+function addDart(value,label){if(finished||darts.length>=3||evaluate().bust||evaluate().win)return;darts.push({value,label});render()}
+function renderNumbers(){const grid=$("numberGrid");grid.innerHTML="";for(let n=20;n>=1;n--){const b=document.createElement("button");b.textContent=n;b.dataset.number=n;b.onclick=()=>chooseNumber(n);grid.append(b)}}
+function renderDarts(){$("dartSlots").innerHTML="";for(let i=0;i<3;i++){const d=darts[i],el=document.createElement("div");el.className="dart-slot"+(d?" filled":"");el.textContent=d?`${d.label} · ${d.value}`:`Dart ${i+1}`;$("dartSlots").append(el)}$("visitTotal").textContent=darts.reduce((s,d)=>s+d.value,0);$("dartCount").textContent=darts.length;$("confirmVisit").disabled=darts.length===0;$("undoDart").disabled=darts.length===0}
+function render(){
+if(!players.length)return;
+const p=players[current], e=evaluate(), blocked=finished||darts.length>=3||e.bust||e.win;
+$("activeName").textContent=p.name;
+$("turnCount").textContent=`Visit ${visits+1}`;
+$("gameStatus").textContent=finished?`${p.name} wins!`:mode==="free"?"Free scoring":mode==="clock"?`Target: ${e.score===21?"Complete":e.score}`:`${mode} · Leg ${leg} · Remaining: ${e.score}${e.bust?" · BUST":e.win?" · CHECKOUT":""}`;
+renderDarts();syncSelection();
+$("confirmVisit").disabled=finished||!darts.length;
+$("undoDart").disabled=finished||!darts.length;
+$("undoVisit").disabled=!snapshots.length||darts.length>0;
+document.querySelectorAll("button[data-mult],button[data-special]").forEach(b=>{if(blocked)b.disabled=true});
+$("scoreList").innerHTML="";
+players.forEach((p,i)=>{
+const el=document.createElement("div");el.className="score-player"+(i===current?" active":"");
+const count=p.history.reduce((s,h)=>s+h.darts.length,0),points=p.history.reduce((s,h)=>s+h.score,0),high=Math.max(0,...p.history.map(h=>h.score));
+const stats=mode==="clock"?`${p.history.length} visits · ${count} darts`:`3-dart avg ${count?(points*3/count).toFixed(1):"0.0"} · High ${high}`;
+el.innerHTML=`<div><strong>${escapeHtml(p.name)}</strong><span class="stats">${stats}${mode==="301"||mode==="501"?` · Legs ${p.legs}/${legsToWin}`:""}</span></div><div class="total">${mode==="clock"?(p.score===21?"Done":`→ ${p.score}`):p.score}</div>`;
+$("scoreList").append(el)});
+const all=players.flatMap(p=>p.history.map(h=>({...h,name:p.name}))).sort((a,b)=>b.order-a.order);
+$("history").innerHTML=all.length?all.map(h=>`<div class="visit"><span><strong>${escapeHtml(h.name)}</strong> <small>· ${h.darts.map(d=>d.label).join(", ")}</small></span><strong>${h.bust?"BUST":h.win?"WIN":mode==="clock"?`→ ${h.after}`:h.score}</strong></div>`).join(""):'<div class="muted">No visits recorded yet.</div>';
+}
+function confirm(){
+if(finished||!darts.length)return;
+snapshots.push(JSON.stringify({players,current,visits,finished,leg}));
+const p=players[current],e=evaluate(),before=p.score;
+p.score=e.score;
+p.history.push({score:e.bust?0:mode==="clock"?e.score-before:mode==="free"?e.score-before:before-e.score,darts:[...e.used],order:++visits,bust:e.bust,win:e.win,after:e.score});
+darts=[];selectedNumber=null;
+if(e.win){
+if(mode==="clock")finished=true;
+else{p.legs++;if(p.legs>=legsToWin)finished=true;else{leg++;players.forEach(q=>q.score=initialScore());current=(leg-1)%players.length;}}
+}else current=(current+1)%players.length;
+render();
+}
+function undoLastVisit(){
+if(darts.length||!snapshots.length)return;
+const s=JSON.parse(snapshots.pop());({players,current,visits,finished,leg}=s);selectedNumber=null;render();
+}
+function reset(){
+if(!confirmReset())return;
+players.forEach(p=>{p.score=initialScore();p.history=[];p.legs=0});current=0;darts=[];visits=0;selectedNumber=null;finished=false;leg=1;snapshots=[];render();
+}
+function confirmReset(){return window.confirm("Reset all scores and visit history for this session?")}
+function makeBoard(){
+const svg=$("dartboard"),ns="http://www.w3.org/2000/svg",cx=180,cy=180;
+const order=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+function el(tag,attrs){const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e}
+function pt(r,a){return [cx+r*Math.cos(a),cy+r*Math.sin(a)]}
+function sector(r1,r2,a1,a2,fill,n){
+const p1=pt(r1,a1),p2=pt(r2,a1),p3=pt(r2,a2),p4=pt(r1,a2);
+return el("path",{d:`M${p1} L${p2} A${r2} ${r2} 0 0 1 ${p3} L${p4} A${r1} ${r1} 0 0 0 ${p1} Z`,fill,class:"ring","data-number":n});
+}
+el("circle",{cx,cy,r:179,fill:"#101216","data-special":0});
+const step=Math.PI*2/20;
+order.forEach((n,i)=>{
+const a=-Math.PI/2+i*step,a0=a-step/2,a1=a+step/2;
+const single=i%2?"#e8e4d9":"#252a31",ring=i%2?"#27865f":"#b73535";
+[[15,94,single],[94,102,ring],[102,150,single],[150,158,ring]].forEach(([r1,r2,c])=>sector(r1,r2,a0,a1,c,n));
+const [x,y]=pt(169,a);el("text",{x,y,"text-anchor":"middle","dominant-baseline":"middle",class:"num"}).textContent=n;
+});
+el("circle",{cx,cy,r:15,fill:"#27865f",class:"ring","data-special":25});
+el("circle",{cx,cy,r:6,fill:"#b73535",class:"ring","data-special":50});
+svg.addEventListener("click",e=>{
+const target=e.target;
+if(target.hasAttribute("data-number"))chooseNumber(Number(target.dataset.number));
+else if(target.hasAttribute("data-special")){const v=Number(target.dataset.special);addDart(v,v===25?"OB":v===50?"BULL":"MISS")}
+});
+}
+$("addPlayer").onclick=()=>{if(draftNames.length<8){draftNames.push(`Player ${draftNames.length+1}`);renderSetup()}};$("startGame").onclick=start;$("confirmVisit").onclick=confirm;$("undoDart").onclick=()=>{darts.pop();render()};$("undoVisit").onclick=undoLastVisit;$("resetSession").onclick=reset;
+document.querySelectorAll("[data-mult]").forEach(b=>b.onclick=()=>{if(selectedNumber===null){$("selectionHint").textContent="Choose a number first.";return}const m=Number(b.dataset.mult);addDart(selectedNumber*m,`${["","S","D","T"][m]}${selectedNumber}`)});
+document.querySelectorAll("button[data-special]").forEach(b=>b.onclick=()=>{const v=Number(b.dataset.special);addDart(v,v===25?"OB":v===50?"BULL":"MISS")});
+$("numberTab").onclick=()=>{$("numberEntry").classList.remove("hidden");$("boardEntry").classList.add("hidden");$("numberTab").classList.add("active");$("boardTab").classList.remove("active")};$("boardTab").onclick=()=>{$("boardEntry").classList.remove("hidden");$("numberEntry").classList.add("hidden");$("boardTab").classList.add("active");$("numberTab").classList.remove("active")};
+$("newGameTop").onclick=()=>{if(players.length&&!window.confirm("Start a new session? Current session scores will be cleared."))return;draftNames=players.length?players.map(p=>p.name):["Player 1","Player 2"];players=[];$("game").classList.add("hidden");$("setup").classList.remove("hidden");renderSetup()};
+$("mode").onchange=()=>$("x01Options").classList.toggle("hidden",!["301","501"].includes($("mode").value));
+renderSetup();renderNumbers();makeBoard();
+</script>
+</body></html>
