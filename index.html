@@ -37,7 +37,7 @@ button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);bor
 .layout>div:last-child{grid-column:3;grid-row:1}
 }
 select{font:inherit;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:9px;border-radius:8px}input[type=checkbox]{width:auto}.game-status{font-weight:700;color:var(--accent);margin:8px 0}.stats{font-size:12px;color:var(--muted)} </style>
-</head>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"></head>
 <body>
 <div class="app">
   <header class="top"><div><div class="brand">DART<span>BOARD</span></div><div class="sub">A simple scorer · v0.3</div></div><button class="ghost small" id="newGameTop">New session</button></header>
@@ -204,4 +204,4 @@ $("newGameTop").onclick=()=>{if(players.length&&!window.confirm("Start a new ses
 $("mode").onchange=()=>$("x01Options").classList.toggle("hidden",!["301","501"].includes($("mode").value));
 renderSetup();renderNumbers();makeBoard();
 </script>
-</body></html>
+<script>if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./sw.js").catch(console.warn);</script></body></html>
